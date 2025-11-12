@@ -159,3 +159,11 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 *.docx
+
+# Project-specific ignores
+outputs/
+uploads/
+translation_debug.log
+IndicTransToolkit/
+*.pyd
+*.pyc

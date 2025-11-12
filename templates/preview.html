@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Document Preview - {{ filename }}</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css">
+    <style>
+        body {
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .preview-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .document-structure {
+            margin-top: 20px;
+        }
+        .document-view {
+            background: white;
+            padding: 60px;
+            margin: 20px auto;
+            max-width: 900px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            min-height: 800px;
+        }
+        .paragraph-item, .table-item, .header-item, .footer-item {
+            margin: 15px 0;
+            padding: 15px;
+            border-left: 4px solid #007bff;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            position: relative;
+        }
+        .paragraph-item:hover, .table-item:hover {
+            background-color: #e9ecef;
+        }
+        .text-content {
+            line-height: 1.8;
+            word-spacing: 0.2em;
+            min-height: 20px;
+        }
+        .text-content[contenteditable="true"] {
+            outline: 2px solid #007bff;
+            outline-offset: 2px;
+            padding: 8px;
+            border-radius: 4px;
+            background: white;
+        }
+        .text-content[contenteditable="true"]:focus {
+            outline: 2px solid #0056b3;
+            background: #f8f9ff;
+        }
+        .edit-controls {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            display: none;
+            gap: 5px;
+        }
+        .paragraph-item:hover .edit-controls,
+        .table-item:hover .edit-controls,
+        .header-item:hover .edit-controls,
+        .footer-item:hover .edit-controls {
+            display: flex;
+        }
+        .edit-btn {
+            padding: 4px 8px;
+            font-size: 0.8em;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+        }
+        .edit-btn:hover {
+            background: #0056b3;
+        }
+        .edit-btn.delete {
+            background: #dc3545;
+        }
+        .edit-btn.delete:hover {
+            background: #c82333;
+        }
+        .edit-btn.copy {
+            background: #28a745;
+        }
+        .edit-btn.copy:hover {
+            background: #218838;
+        }
+        .text-content span.word {
+            position: relative;
+            padding: 2px 4px;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+        }
+        .text-content span.word:hover {
+            background-color: #fff3cd;
+            cursor: help;
+        }
+        .text-content span.word.selected {
+            background-color: #cfe2ff;
+        }
+        .synonym-tooltip {
+            position: absolute;
+            background: #333;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            z-index: 1000;
+            max-width: 300px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            display: none;
+            pointer-events: none;
+        }
+        .synonym-tooltip.show {
+            display: block;
+        }
+        .synonym-tooltip .synonym-list {
+            margin: 5px 0 0 0;
+            padding-left: 15px;
+        }
+        .synonym-tooltip .synonym-item {
+            margin: 3px 0;
+        }
+        .synonym-panel {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 350px;
+            max-height: 400px;
+            background: white;
+            border: 2px solid #007bff;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            padding: 15px;
+            display: none;
+            z-index: 1001;
+            overflow-y: auto;
+        }
+        .transliteration-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 350px;
+            background: white;
+            border: 2px solid #28a745;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            padding: 15px;
+            z-index: 1000;
+        }
+        .synonym-panel.show {
+            display: block;
+        }
+        .synonym-panel h5 {
+            margin-top: 0;
+            color: #007bff;
+        }
+        .synonym-panel .word-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .synonym-panel .synonym-list {
+            list-style: none;
+            padding: 0;
+        }
+        .synonym-panel .synonym-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+        .synonym-panel .synonym-item:hover {
+            background: #e9ecef;
+        }
+        .synonym-panel .synonym-text {
+            flex: 1;
+        }
+        .synonym-panel .replace-btn {
+            padding: 4px 12px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: background-color 0.2s;
+        }
+        .synonym-panel .replace-btn:hover {
+            background: #218838;
+        }
+        .synonym-tooltip .synonym-item {
+            padding: 4px 8px;
+            margin: 2px 0;
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .synonym-tooltip .synonym-item:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .table-preview {
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+        .table-preview table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        .table-preview th, .table-preview td {
+            border: 1px solid #dee2e6;
+            padding: 8px;
+            text-align: left;
+        }
+        .table-preview th {
+            background-color: #007bff;
+            color: white;
+        }
+        .loading-synonyms {
+            color: #6c757d;
+            font-style: italic;
+        }
+        .metadata-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            margin: 5px;
+            background: #007bff;
+            color: white;
+            border-radius: 15px;
+            font-size: 0.9em;
+        }
+        .section-header {
+            margin-top: 30px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #007bff;
+            color: #007bff;
+        }
+        .transliteration-box h5 {
+            margin-top: 0;
+            color: #28a745;
+            margin-bottom: 10px;
+        }
+        .transliteration-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+        .transliteration-output {
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            min-height: 40px;
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1.1em;
+        }
+        .transliteration-btn {
+            width: 100%;
+            padding: 8px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        .transliteration-btn:hover {
+            background: #218838;
+        }
+        .transliteration-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="preview-container">
+            <h1>Document Preview: {{ filename }}</h1>
+            <div class="mb-3">
+                <button id="saveChangesBtn" class="btn btn-primary btn-lg" onclick="saveChanges()">
+                    💾 Save Changes
+                </button>
+                <a href="{{ url_for('download_file', filename=filename) }}" class="btn btn-success btn-lg ml-2" id="downloadBtn" onclick="saveChangesBeforeDownload(event)">
+                    <span>⬇</span> Download Translated Document
+                </a>
+                <a href="{{ url_for('upload_file') }}" class="btn btn-secondary btn-lg ml-2">
+                    ← Translate Another Document
+                </a>
+            </div>
+            <div id="saveStatus" class="alert" style="display: none; margin-top: 10px;"></div>
+            
+            <div class="metadata-badge">
+                📄 {{ structure.metadata.total_paragraphs }} Paragraphs
+            </div>
+            <div class="metadata-badge">
+                📊 {{ structure.metadata.total_tables }} Tables
+            </div>
+            {% if structure.headers %}
+            <div class="metadata-badge">
+                📋 {{ structure.headers|length }} Headers
+            </div>
+            {% endif %}
+            {% if structure.footers %}
+            <div class="metadata-badge">
+                📄 {{ structure.footers|length }} Footers
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="document-view">
+            {% if structure.headers %}
+            {% for header in structure.headers %}
+            <div class="header-item">
+                <div class="edit-controls">
+                    <button class="edit-btn" onclick="editParagraph(this)" title="Edit">✏️ Edit</button>
+                    <button class="edit-btn copy" onclick="copyParagraph(this)" title="Copy">📋 Copy</button>
+                </div>
+                <div class="text-content" contenteditable="false" data-text="{{ header.text }}" data-original="{{ header.text }}">{{ header.text }}</div>
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% for para in structure.paragraphs %}
+            <div class="paragraph-item" data-para-index="{{ para.index }}" style="border-left: none; background: transparent; padding: 10px 0;">
+                <div class="edit-controls">
+                    <button class="edit-btn" onclick="editParagraph(this)" title="Edit">✏️ Edit</button>
+                    <button class="edit-btn copy" onclick="copyParagraph(this)" title="Copy">📋 Copy</button>
+                    <button class="edit-btn" onclick="pasteParagraph(this)" title="Paste">📄 Paste</button>
+                    <button class="edit-btn delete" onclick="removeParagraph(this)" title="Remove">🗑️ Remove</button>
+                </div>
+                <div class="text-content" contenteditable="false" data-text="{{ para.text }}" data-original="{{ para.text }}" style="margin: 0;">{{ para.text }}</div>
+            </div>
+            {% endfor %}
+
+            {% if structure.tables %}
+            {% for table in structure.tables %}
+            <div class="table-item" style="border-left: none; background: transparent; padding: 20px 0; margin: 20px 0;">
+                <div class="edit-controls">
+                    <button class="edit-btn copy" onclick="copyTable(this)" title="Copy Table">📋 Copy Table</button>
+                </div>
+                <div class="table-preview">
+                    <table>
+                        {% for row in table.rows %}
+                        <tr>
+                            {% for cell in row.cells %}
+                            <td class="text-content" contenteditable="false" data-text="{{ cell.text }}" style="padding: 8px; border: 1px solid #ddd;">{{ cell.text }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% if structure.footers %}
+            {% for footer in structure.footers %}
+            <div class="footer-item" style="border-left: none; background: transparent; padding: 10px 0;">
+                <div class="edit-controls">
+                    <button class="edit-btn" onclick="editParagraph(this)" title="Edit">✏️ Edit</button>
+                    <button class="edit-btn copy" onclick="copyParagraph(this)" title="Copy">📋 Copy</button>
+                </div>
+                <div class="text-content" contenteditable="false" data-text="{{ footer.text }}" data-original="{{ footer.text }}">{{ footer.text }}</div>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Synonym Tooltip -->
+    <div class="synonym-tooltip" id="synonymTooltip">
+        <div class="word-title" id="tooltipWord"></div>
+        <div class="loading-synonyms" id="tooltipLoading">Loading synonyms...</div>
+        <ul class="synonym-list" id="tooltipSynonyms"></ul>
+    </div>
+
+    <!-- Transliteration Box -->
+    <div class="transliteration-box">
+        <h5>🔤 Transliteration (English → Telugu)</h5>
+        <input type="text" class="transliteration-input" id="transliterationInput" 
+               placeholder="Type in English (e.g., namaste)" autocomplete="off">
+        <div class="transliteration-output" id="transliterationOutput">
+            <small class="text-muted">Type English text above to see transliteration...</small>
+        </div>
+        <button class="transliteration-btn" id="transliterationBtn" onclick="transliterateInput()">
+            Transliterate
+        </button>
+    </div>
+
+    <!-- Synonym Panel (for selected text) -->
+    <div class="synonym-panel" id="synonymPanel">
+        <h5>Synonyms</h5>
+        <div class="word-title" id="panelWord"></div>
+        <div class="loading-synonyms" id="panelLoading">Loading synonyms...</div>
+        <ul class="synonym-list" id="panelSynonyms"></ul>
+        <button class="btn btn-sm btn-secondary mt-2" onclick="closeSynonymPanel()">Close</button>
+    </div>
+
+    <script>
+        // Synonym configuration from server
+        const synonymConfig = {
+            apiType: '{{ synonym_config.api_type }}',
+            model: '{{ synonym_config.model }}',
+            endpoint: '{{ synonym_config.endpoint }}',
+            apiKey: '{{ synonym_config.api_key }}',
+            language: '{{ synonym_config.language }}'
+        };
+        
+        // Transliteration configuration from server (with fallback)
+        {% if transliteration_config %}
+        const transliterationConfig = {
+            apiType: '{{ transliteration_config.api_type }}',
+            model: '{{ transliteration_config.model }}',
+            endpoint: '{{ transliteration_config.endpoint }}',
+            apiKey: '{{ transliteration_config.api_key }}',
+            targetLang: '{{ transliteration_config.target_lang }}'
+        };
+        {% else %}
+        // Fallback to synonym config if transliteration config not available
+        const transliterationConfig = {
+            apiType: '{{ synonym_config.api_type }}',
+            model: '{{ synonym_config.model }}',
+            endpoint: '{{ synonym_config.endpoint }}',
+            apiKey: '{{ synonym_config.api_key }}',
+            targetLang: '{{ synonym_config.language }}'
+        };
+        {% endif %}
+
+        // Split text into words and wrap in spans
+        function wrapWords(element) {
+            const text = element.textContent;
+            const words = text.split(/(\s+|[.,;:!?()\[\]{}"'/-])/);
+            element.innerHTML = words.map(word => {
+                if (word.trim() && word.match(/[\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B00-\u0B7F\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F\u0D80-\u0DFF\u0E00-\u0E7F\u0F00-\u0FFF\u3040-\u309F\u30A0-\u30FF\uAC00-\uD7AF\u4E00-\u9FFF\w]+/)) {
+                    return `<span class="word" data-word="${word.trim()}">${word}</span>`;
+                }
+                return word;
+            }).join('');
+        }
+
+        // Initialize word wrapping
+        document.querySelectorAll('.text-content').forEach(wrapWords);
+
+        // Hover tooltip
+        let hoverTimeout;
+        const tooltip = document.getElementById('synonymTooltip');
+        const tooltipWord = document.getElementById('tooltipWord');
+        const tooltipLoading = document.getElementById('tooltipLoading');
+        const tooltipSynonyms = document.getElementById('tooltipSynonyms');
+
+        document.querySelectorAll('.word').forEach(wordSpan => {
+            wordSpan.addEventListener('mouseenter', function(e) {
+                const word = this.dataset.word;
+                if (!word || word.length < 2) return;
+
+                hoverTimeout = setTimeout(() => {
+                    showTooltip(e, word, this);
+                }, 500);
+            });
+
+            wordSpan.addEventListener('mouseleave', function() {
+                clearTimeout(hoverTimeout);
+                hideTooltip();
+            });
+
+            wordSpan.addEventListener('mousemove', function(e) {
+                if (tooltip.classList.contains('show')) {
+                    updateTooltipPosition(e);
+                }
+            });
+        });
+
+        function showTooltip(event, word, wordSpan) {
+            const textContent = wordSpan.closest('.text-content');
+            const context = getContextForWord(wordSpan);
+            
+            tooltipWord.textContent = word;
+            tooltipLoading.style.display = 'block';
+            tooltipSynonyms.innerHTML = '';
+            tooltip.classList.add('show');
+            updateTooltipPosition(event);
+
+            fetchSynonyms(word, context, (synonyms, errorType) => {
+                tooltipLoading.style.display = 'none';
+                if (errorType === 'timeout') {
+                    const li = document.createElement('li');
+                    li.textContent = '⏱️ Request timed out. Try a faster model or wait longer.';
+                    li.style.color = '#ff9800';
+                    tooltipSynonyms.appendChild(li);
+                } else if (synonyms && synonyms.length > 0) {
+                    synonyms.forEach(syn => {
+                        const li = document.createElement('li');
+                        li.className = 'synonym-item';
+                        li.textContent = syn;
+                        li.style.cursor = 'pointer';
+                        li.onclick = (e) => {
+                            e.stopPropagation();
+                            // Find the word span again (it might have changed)
+                            const currentTextContent = wordSpan.closest('.text-content');
+                            if (currentTextContent) {
+                                const currentWordSpan = Array.from(currentTextContent.querySelectorAll('.word')).find(span => 
+                                    span.dataset.word === word || span.textContent.trim() === word
+                                );
+                                if (currentWordSpan) {
+                                    replaceWord(currentWordSpan, word, syn);
+                                } else {
+                                    // Fallback: replace in text content directly
+                                    replaceWordInText(currentTextContent, word, syn);
+                                }
+                            }
+                        };
+                        tooltipSynonyms.appendChild(li);
+                    });
+                } else {
+                    const li = document.createElement('li');
+                    li.textContent = 'No synonyms found';
+                    tooltipSynonyms.appendChild(li);
+                }
+            });
+        }
+        
+        function getContextForWord(wordSpan) {
+            // Get the parent text content element
+            const textContent = wordSpan.closest('.text-content');
+            if (textContent) {
+                return textContent.dataset.text || textContent.textContent;
+            }
+            return '';
+        }
+
+        function hideTooltip() {
+            tooltip.classList.remove('show');
+        }
+
+        function updateTooltipPosition(event) {
+            tooltip.style.left = (event.pageX + 10) + 'px';
+            tooltip.style.top = (event.pageY - 10) + 'px';
+        }
+
+        // Selection panel
+        let selectedText = '';
+        document.addEventListener('mouseup', function() {
+            const selection = window.getSelection();
+            const text = selection.toString().trim();
+            
+            if (text && text.length > 0 && text.length < 50) {
+                selectedText = text;
+                showSynonymPanel(text);
+            }
+        });
+
+        const panel = document.getElementById('synonymPanel');
+        const panelWord = document.getElementById('panelWord');
+        const panelLoading = document.getElementById('panelLoading');
+        const panelSynonyms = document.getElementById('panelSynonyms');
+
+        function showSynonymPanel(word) {
+            // Get context from selection
+            const selection = window.getSelection();
+            let context = '';
+            if (selection.rangeCount > 0) {
+                const range = selection.getRangeAt(0);
+                const textContent = range.commonAncestorContainer.parentElement.closest('.text-content');
+                if (textContent) {
+                    context = textContent.dataset.text || textContent.textContent;
+                }
+            }
+            
+            panelWord.textContent = word;
+            panelLoading.style.display = 'block';
+            panelSynonyms.innerHTML = '';
+            panel.classList.add('show');
+
+            fetchSynonyms(word, context, (synonyms, errorType) => {
+                panelLoading.style.display = 'none';
+                if (errorType === 'timeout') {
+                    const li = document.createElement('li');
+                    li.textContent = '⏱️ Request timed out. Try a faster model or wait longer.';
+                    li.style.color = '#ff9800';
+                    panelSynonyms.appendChild(li);
+                } else if (synonyms && synonyms.length > 0) {
+                    synonyms.forEach(syn => {
+                        const li = document.createElement('li');
+                        li.className = 'synonym-item';
+                        const textSpan = document.createElement('span');
+                        textSpan.className = 'synonym-text';
+                        textSpan.textContent = syn;
+                        const replaceBtn = document.createElement('button');
+                        replaceBtn.className = 'replace-btn';
+                        replaceBtn.textContent = 'Replace';
+                        replaceBtn.onclick = () => {
+                            replaceSelectedText(syn);
+                            closeSynonymPanel();
+                        };
+                        li.appendChild(textSpan);
+                        li.appendChild(replaceBtn);
+                        panelSynonyms.appendChild(li);
+                    });
+                } else {
+                    const li = document.createElement('li');
+                    li.textContent = 'No synonyms found';
+                    panelSynonyms.appendChild(li);
+                }
+            });
+        }
+
+        function closeSynonymPanel() {
+            panel.classList.remove('show');
+        }
+
+        function replaceWord(wordSpan, originalWord, replacement) {
+            console.log('Replacing word:', originalWord, 'with:', replacement);
+            
+            // Replace the word in the DOM, preserving surrounding text
+            const textContent = wordSpan.closest('.text-content');
+            if (!textContent) {
+                console.error('Could not find text-content parent');
+                return;
+            }
+            
+            // Get the full text from data attribute (original unwrapped text)
+            let fullText = textContent.dataset.text;
+            if (!fullText) {
+                // If no data attribute, reconstruct from current content
+                fullText = textContent.textContent || textContent.innerText;
+                textContent.dataset.text = fullText;
+            }
+            
+            console.log('Full text before replace:', fullText);
+            
+            // Get the actual word text from the span
+            const wordText = wordSpan.textContent;
+            const wordTextTrimmed = wordText.trim();
+            
+            // Try multiple replacement strategies
+            let replaced = false;
+            
+            // Strategy 1: Replace exact word text (with whitespace if any)
+            if (fullText.includes(wordText)) {
+                fullText = fullText.replace(wordText, replacement);
+                replaced = true;
+                console.log('Replaced using exact word text');
+            }
+            // Strategy 2: Replace trimmed word
+            else if (fullText.includes(wordTextTrimmed)) {
+                fullText = fullText.replace(wordTextTrimmed, replacement);
+                replaced = true;
+                console.log('Replaced using trimmed word text');
+            }
+            // Strategy 3: Replace original word parameter
+            else if (fullText.includes(originalWord)) {
+                fullText = fullText.replace(originalWord, replacement);
+                replaced = true;
+                console.log('Replaced using original word parameter');
+            }
+            // Strategy 4: Use regex for whole word match
+            else {
+                const regex = new RegExp(`\\b${escapeRegex(originalWord)}\\b`, 'g');
+                if (regex.test(fullText)) {
+                    fullText = fullText.replace(regex, replacement);
+                    replaced = true;
+                    console.log('Replaced using regex whole word match');
+                }
+            }
+            
+            if (!replaced) {
+                // Last resort: replace first occurrence
+                const regex = new RegExp(escapeRegex(originalWord), '');
+                fullText = fullText.replace(regex, replacement);
+                console.log('Replaced using last resort (first occurrence)');
+            }
+            
+            console.log('Full text after replace:', fullText);
+            
+            // Update data attribute
+            textContent.dataset.text = fullText;
+            
+            // Clear and update the text content
+            textContent.textContent = fullText;
+            
+            // Re-wrap words to restore hover functionality
+            wrapWords(textContent);
+            
+            hideTooltip();
+        }
+        
+        function replaceWordInText(textContent, originalWord, replacement) {
+            // Fallback function when word span is not found
+            let fullText = textContent.dataset.text || textContent.textContent;
+            const regex = new RegExp(`\\b${escapeRegex(originalWord)}\\b`, 'g');
+            fullText = fullText.replace(regex, replacement);
+            
+            textContent.dataset.text = fullText;
+            textContent.textContent = fullText;
+            wrapWords(textContent);
+        }
+        
+        function replaceSelectedText(replacement) {
+            const selection = window.getSelection();
+            if (selection.rangeCount === 0) return;
+            
+            const range = selection.getRangeAt(0);
+            const selectedText = selection.toString().trim();
+            
+            if (!selectedText) return;
+            
+            // Find the text content container
+            let textContent = range.commonAncestorContainer;
+            while (textContent && !textContent.classList.contains('text-content')) {
+                textContent = textContent.parentElement;
+            }
+            
+            if (!textContent) return;
+            
+            // Get full text from data attribute (original unwrapped text)
+            let fullText = textContent.dataset.text || textContent.textContent;
+            
+            // Find the selected text in the full text and replace it
+            const selectedIndex = fullText.indexOf(selectedText);
+            if (selectedIndex !== -1) {
+                fullText = fullText.substring(0, selectedIndex) + replacement + fullText.substring(selectedIndex + selectedText.length);
+            } else {
+                // Fallback: replace first occurrence
+                fullText = fullText.replace(selectedText, replacement);
+            }
+            
+            // Update data attribute first
+            textContent.dataset.text = fullText;
+            
+            // Update the text content
+            textContent.textContent = fullText;
+            
+            // Re-wrap words
+            wrapWords(textContent);
+            
+            // Clear selection
+            selection.removeAllRanges();
+        }
+        
+        function escapeRegex(str) {
+            return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        // Transliteration functionality
+        let transliterationTimeout;
+        const transliterationInput = document.getElementById('transliterationInput');
+        const transliterationOutput = document.getElementById('transliterationOutput');
+        const transliterationBtn = document.getElementById('transliterationBtn');
+        
+        // Auto-transliterate on input (with debounce)
+        transliterationInput.addEventListener('input', function() {
+            const text = this.value.trim();
+            if (!text) {
+                transliterationOutput.innerHTML = '<small class="text-muted">Type English text above to see transliteration...</small>';
+                return;
+            }
+            
+            clearTimeout(transliterationTimeout);
+            transliterationOutput.innerHTML = '<small class="text-muted">Transliterating...</small>';
+            transliterationBtn.disabled = true;
+            
+            transliterationTimeout = setTimeout(() => {
+                transliterateText(text);
+            }, 500); // Wait 500ms after user stops typing
+        });
+        
+        // Manual transliteration button
+        function transliterateInput() {
+            const text = transliterationInput.value.trim();
+            if (!text) {
+                alert('Please enter some text to transliterate');
+                return;
+            }
+            transliterateText(text);
+        }
+        
+        function transliterateText(text) {
+            transliterationOutput.innerHTML = '<small class="text-muted">Transliterating...</small>';
+            transliterationBtn.disabled = true;
+            
+            // Use synonym config for transliteration (same API)
+            fetch('/api/transliterate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    text: text,
+                    target_lang: synonymConfig.language,  // Use synonym language
+                    synonym_api_type: synonymConfig.apiType,  // Use synonym config
+                    synonym_model: synonymConfig.model,
+                    synonym_endpoint: synonymConfig.endpoint,
+                    synonym_api_key: synonymConfig.apiKey
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                transliterationBtn.disabled = false;
+                if (data.error) {
+                    if (data.error.includes('timeout') || data.error.includes('Timeout') || data.error.includes('timed out')) {
+                        transliterationOutput.innerHTML = `<span style="color: #ff9800;">⏱️ Request timed out. Try a faster model or wait longer.</span>`;
+                    } else {
+                        transliterationOutput.innerHTML = `<span style="color: red;">Error: ${data.error}</span>`;
+                    }
+                } else {
+                    transliterationOutput.innerHTML = `<strong>${data.transliterated || data.original}</strong>`;
+                }
+            })
+            .catch(error => {
+                transliterationBtn.disabled = false;
+                console.error('Error transliterating:', error);
+                transliterationOutput.innerHTML = '<span style="color: red;">Error transliterating text</span>';
+            });
+        }
+        
+        // Paragraph editing functions
+        function editParagraph(btn) {
+            const paraItem = btn.closest('.paragraph-item');
+            const textContent = paraItem.querySelector('.text-content');
+            const isEditable = textContent.contentEditable === 'true';
+            
+            if (isEditable) {
+                // Save changes
+                textContent.contentEditable = 'false';
+                const newText = textContent.textContent;
+                textContent.dataset.text = newText;
+                // Update original if this is the first edit, otherwise keep the original
+                if (!textContent.dataset.original) {
+                    textContent.dataset.original = newText;
+                }
+                btn.textContent = '✏️ Edit';
+                btn.style.background = '#007bff';
+                // Re-wrap words
+                wrapWords(textContent);
+            } else {
+                // Enable editing
+                // Store original text if not already stored
+                if (!textContent.dataset.original) {
+                    textContent.dataset.original = textContent.textContent || textContent.dataset.text;
+                }
+                textContent.contentEditable = 'true';
+                textContent.focus();
+                btn.textContent = '💾 Save';
+                btn.style.background = '#28a745';
+            }
+        }
+        
+        function copyParagraph(btn) {
+            const paraItem = btn.closest('.paragraph-item');
+            const textContent = paraItem.querySelector('.text-content');
+            const text = textContent.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                btn.textContent = '✓ Copied!';
+                setTimeout(() => {
+                    btn.textContent = '📋 Copy';
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy text');
+            });
+        }
+        
+        function removeParagraph(btn) {
+            if (confirm('Are you sure you want to remove this paragraph?')) {
+                const paraItem = btn.closest('.paragraph-item');
+                paraItem.style.opacity = '0.5';
+                paraItem.style.textDecoration = 'line-through';
+                // Don't actually remove, just mark as deleted (can be restored)
+            }
+        }
+        
+        function pasteParagraph(btn) {
+            navigator.clipboard.readText().then(text => {
+                const paraItem = btn.closest('.paragraph-item');
+                const textContent = paraItem.querySelector('.text-content');
+                
+                // Append pasted text
+                const currentText = textContent.textContent;
+                textContent.textContent = currentText + (currentText ? ' ' : '') + text;
+                textContent.dataset.text = textContent.textContent;
+                
+                // Re-wrap words
+                wrapWords(textContent);
+                
+                btn.textContent = '✓ Pasted!';
+                setTimeout(() => {
+                    btn.textContent = '📄 Paste';
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to paste:', err);
+                alert('Failed to paste text. Make sure you have copied something first.');
+            });
+        }
+        
+        function copyTable(btn) {
+            const tableItem = btn.closest('.table-item');
+            const table = tableItem.querySelector('table');
+            let tableText = '';
+            
+            Array.from(table.rows).forEach(row => {
+                const cells = Array.from(row.cells).map(cell => cell.textContent.trim());
+                tableText += cells.join('\t') + '\n';
+            });
+            
+            navigator.clipboard.writeText(tableText).then(() => {
+                btn.textContent = '✓ Copied!';
+                setTimeout(() => {
+                    btn.textContent = '📋 Copy Table';
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy table');
+            });
+        }
+
+        // Fetch synonyms from API with context
+        function fetchSynonyms(word, context, callback) {
+            fetch('/api/synonyms', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    word: word,
+                    context: context,
+                    language: synonymConfig.language,
+                    synonym_api_type: synonymConfig.apiType,
+                    synonym_model: synonymConfig.model,
+                    synonym_endpoint: synonymConfig.endpoint,
+                    synonym_api_key: synonymConfig.apiKey
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    console.error('Synonym API error:', data.error);
+                    // Check if it's a timeout error
+                    if (data.error.includes('timeout') || data.error.includes('Timeout') || data.error.includes('timed out')) {
+                        callback([], 'timeout');
+                    } else {
+                        callback([]);
+                    }
+                } else {
+                    callback(data.synonyms || []);
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching synonyms:', error);
+                callback([]);
+            });
+        }
+        
+        // Save changes to document
+        function collectEditedContent() {
+            const editedParagraphs = [];
+            const editedTables = [];
+            const editedHeaders = [];
+            const editedFooters = [];
+            
+            // Collect edited paragraphs
+            document.querySelectorAll('.paragraph-item').forEach(item => {
+                const paraIndex = parseInt(item.dataset.paraIndex);
+                if (isNaN(paraIndex)) return; // Skip if no valid index
+                
+                const textContent = item.querySelector('.text-content');
+                if (textContent) {
+                    const currentText = textContent.textContent || textContent.innerText || '';
+                    const originalText = textContent.dataset.original || textContent.dataset.text || '';
+                    // Only include if text has changed
+                    if (currentText.trim() !== originalText.trim()) {
+                        editedParagraphs.push({
+                            index: paraIndex,
+                            text: currentText
+                        });
+                    }
+                }
+            });
+            
+            // Collect edited tables
+            document.querySelectorAll('.table-item').forEach((tableItem, tableIdx) => {
+                const table = tableItem.querySelector('table');
+                if (table) {
+                    const rows = [];
+                    Array.from(table.rows).forEach((row, rowIdx) => {
+                        const cells = [];
+                        Array.from(row.cells).forEach((cell, cellIdx) => {
+                            const cellText = cell.textContent || cell.innerText;
+                            cells.push({
+                                index: cellIdx,
+                                text: cellText
+                            });
+                        });
+                        rows.push({
+                            index: rowIdx,
+                            cells: cells
+                        });
+                    });
+                    editedTables.push({
+                        index: tableIdx,
+                        rows: rows
+                    });
+                }
+            });
+            
+            // Collect edited headers
+            document.querySelectorAll('.header-item').forEach(item => {
+                const textContent = item.querySelector('.text-content');
+                if (textContent) {
+                    const sectionIndex = parseInt(item.dataset.section || '0');
+                    const currentText = textContent.textContent || textContent.innerText;
+                    editedHeaders.push({
+                        section: sectionIndex,
+                        text: currentText
+                    });
+                }
+            });
+            
+            // Collect edited footers
+            document.querySelectorAll('.footer-item').forEach(item => {
+                const textContent = item.querySelector('.text-content');
+                if (textContent) {
+                    const sectionIndex = parseInt(item.dataset.section || '0');
+                    const currentText = textContent.textContent || textContent.innerText;
+                    editedFooters.push({
+                        section: sectionIndex,
+                        text: currentText
+                    });
+                }
+            });
+            
+            return {
+                paragraphs: editedParagraphs,
+                tables: editedTables,
+                headers: editedHeaders,
+                footers: editedFooters
+            };
+        }
+        
+        function saveChanges() {
+            const saveBtn = document.getElementById('saveChangesBtn');
+            const saveStatus = document.getElementById('saveStatus');
+            
+            saveBtn.disabled = true;
+            saveBtn.textContent = '💾 Saving...';
+            saveStatus.style.display = 'none';
+            
+            const editedContent = collectEditedContent();
+            
+            fetch('/api/save-edits', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    filename: '{{ filename }}',
+                    paragraphs: editedContent.paragraphs,
+                    tables: editedContent.tables,
+                    headers: editedContent.headers,
+                    footers: editedContent.footers
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '💾 Save Changes';
+                
+                if (data.success) {
+                    saveStatus.className = 'alert alert-success';
+                    saveStatus.textContent = '✓ Changes saved successfully!';
+                    saveStatus.style.display = 'block';
+                    setTimeout(() => {
+                        saveStatus.style.display = 'none';
+                    }, 3000);
+                } else {
+                    saveStatus.className = 'alert alert-danger';
+                    saveStatus.textContent = '✗ Error: ' + (data.error || 'Failed to save changes');
+                    saveStatus.style.display = 'block';
+                }
+            })
+            .catch(error => {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '💾 Save Changes';
+                saveStatus.className = 'alert alert-danger';
+                saveStatus.textContent = '✗ Error saving changes: ' + error.message;
+                saveStatus.style.display = 'block';
+                console.error('Error saving changes:', error);
+            });
+        }
+        
+        function saveChangesBeforeDownload(event) {
+            event.preventDefault();
+            const saveBtn = document.getElementById('saveChangesBtn');
+            const downloadBtn = document.getElementById('downloadBtn');
+            
+            // Save changes first, then download
+            saveBtn.disabled = true;
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = '💾 Saving & Downloading...';
+            
+            const editedContent = collectEditedContent();
+            
+            fetch('/api/save-edits', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    filename: '{{ filename }}',
+                    paragraphs: editedContent.paragraphs,
+                    tables: editedContent.tables,
+                    headers: editedContent.headers,
+                    footers: editedContent.footers
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Redirect to download after saving
+                    window.location.href = downloadBtn.href;
+                } else {
+                    alert('Error saving changes: ' + (data.error || 'Failed to save'));
+                    saveBtn.disabled = false;
+                    downloadBtn.disabled = false;
+                    downloadBtn.textContent = '⬇ Download Translated Document';
+                }
+            })
+            .catch(error => {
+                alert('Error saving changes: ' + error.message);
+                saveBtn.disabled = false;
+                downloadBtn.disabled = false;
+                downloadBtn.textContent = '⬇ Download Translated Document';
+                console.error('Error saving changes:', error);
+            });
+        }
+    </script>
+</body>
+</html>
+

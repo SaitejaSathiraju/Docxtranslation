@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Document Translator</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.0/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        .help-text {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+        .loading {
+            display: none;
+        }
+        #loadingOverlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+        #loadingContent {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 500px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .progress-container {
+            margin-top: 20px;
+            width: 100%;
+        }
+        .progress {
+            height: 25px;
+            border-radius: 10px;
+            background-color: #e9ecef;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #007bff, #0056b3);
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        .progress-text {
+            margin-top: 10px;
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+<!-- Loading Overlay -->
+<div id="loadingOverlay">
+    <div id="loadingContent">
+        <div class="spinner"></div>
+        <h4>Translating Document...</h4>
+        <p>Please wait while we translate your document. This may take a few minutes depending on the document size.</p>
+        <div class="progress-container">
+            <div class="progress">
+                <div class="progress-bar" id="progressBar" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+            </div>
+            <div class="progress-text" id="progressText">Initializing translation...</div>
+        </div>
+        <p><small>Processing paragraphs and maintaining consistency...</small></p>
+    </div>
+</div>
+
+<div class="container">
+    <h1 class="mt-5">Translate Your Document</h1>
+    
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+                    <strong>{{ 'Error:' if category == 'error' else 'Success:' }}</strong> {{ message }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <div class="alert alert-info" role="alert">
+        <strong>Optimized for Indic Languages:</strong> This translator is specially optimized for <strong>English ↔ Telugu</strong> translation with enhanced consistency, proper noun handling, and official document terminology.
+    </div>
+    <form method="post" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="input_file">Upload Document:</label>
+            <input type="file" class="form-control-file" id="input_file" name="input_file" accept=".docx" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="src_lang">Source Language (optional):</label>
+            <select class="form-control" id="src_lang" name="src_lang">
+                <option value="">Auto-detect</option>
+                <optgroup label="Indic Languages (Optimized)">
+                    <option value="en" selected>English (ఆంగ్లం)</option>
+                    <option value="te">Telugu (తెలుగు)</option>
+                    <option value="hi">Hindi (हिंदी)</option>
+                    <option value="ta">Tamil (தமிழ்)</option>
+                    <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                    <option value="ml">Malayalam (മലയാളം)</option>
+                    <option value="mr">Marathi (मराठी)</option>
+                    <option value="gu">Gujarati (ગુજરાતી)</option>
+                    <option value="bn">Bengali (বাংলা)</option>
+                </optgroup>
+                <optgroup label="Other Languages">
+                    <option value="es">Spanish</option>
+                    <option value="fr">French</option>
+                    <option value="de">German</option>
+                    <option value="zh">Chinese</option>
+                    <option value="ja">Japanese</option>
+                    <option value="ko">Korean</option>
+                    <option value="ru">Russian</option>
+                    <option value="ar">Arabic</option>
+                    <option value="pt">Portuguese</option>
+                    <option value="it">Italian</option>
+                </optgroup>
+            </select>
+            <small class="help-text">Optimized for English ↔ Telugu translation. Leave as "Auto-detect" to automatically detect the source language</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="target_lang">Target Language:</label>
+            <select class="form-control" id="target_lang" name="target_lang" required>
+                <option value="">Select target language</option>
+                <optgroup label="Indic Languages (Optimized)">
+                    <option value="te" selected>Telugu (తెలుగు) ⭐ Recommended</option>
+                    <option value="en">English (ఆంగ్లం)</option>
+                    <option value="hi">Hindi (हिंदी)</option>
+                    <option value="ta">Tamil (தமிழ்)</option>
+                    <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                    <option value="ml">Malayalam (മലയാളം)</option>
+                    <option value="mr">Marathi (मराठी)</option>
+                    <option value="gu">Gujarati (ગુજરાતી)</option>
+                    <option value="bn">Bengali (বাংলা)</option>
+                </optgroup>
+                <optgroup label="Other Languages">
+                    <option value="es">Spanish</option>
+                    <option value="fr">French</option>
+                    <option value="de">German</option>
+                    <option value="zh">Chinese</option>
+                    <option value="ja">Japanese</option>
+                    <option value="ko">Korean</option>
+                    <option value="ru">Russian</option>
+                    <option value="ar">Arabic</option>
+                    <option value="pt">Portuguese</option>
+                    <option value="it">Italian</option>
+                </optgroup>
+            </select>
+            <small class="help-text">This system is optimized for English ↔ Telugu translation with enhanced consistency</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="model">Model:</label>
+            <select class="form-control" id="model" name="model">
+                <option value="llama3.2" selected>llama3.2 (Default)</option>
+            </select>
+            <small class="help-text">Loading available models...</small>
+            <div class="loading" id="model-loading">Loading models...</div>
+        </div>
+        
+        <div class="form-group">
+            <label for="translation_method">Translation Method:</label>
+            <select class="form-control" id="translation_method" name="translation_method">
+                <option value="auto" selected>Auto (NMT+Ollama for Indic, Ollama for others)</option>
+                <option value="nmt+ollama">NMT + Ollama Refinement (Best quality, slower)</option>
+                <option value="ollama">Ollama Only (Fast, good quality)</option>
+                <option value="google">Google Cloud Translation (Fast, professional)</option>
+            </select>
+            <small class="help-text">Choose your preferred translation method. NMT+Ollama provides best quality for Indic languages.</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="api_token">Ollama API Token (optional for local Ollama):</label>
+            <input type="password" class="form-control" id="api_token" name="api_token" placeholder="Leave empty for local Ollama">
+            <small class="help-text">
+                <strong>What is an API Token?</strong><br>
+                • <strong>Standard Ollama (local):</strong> No token needed - leave empty if running Ollama locally<br>
+                • <strong>Open-WebUI:</strong> Required - get it from your Open-WebUI dashboard<br>
+                • <strong>Cloud Ollama services:</strong> Required - provided by your service provider<br>
+                The token authenticates your requests to the API. For local Ollama installations, you typically don't need one.
+            </small>
+        </div>
+        
+        <div class="form-group" id="google_api_key_group" style="display: none;">
+            <label for="google_api_key">Google Cloud Translation API Key:</label>
+            <input type="password" class="form-control" id="google_api_key" name="google_api_key" placeholder="Enter your Google Cloud Translation API key">
+            <small class="help-text">
+                Required when using Google Cloud Translation. Get your API key from <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console</a>.
+            </small>
+        </div>
+        
+        <hr class="my-4">
+        <h4>Synonym API Configuration (for Preview)</h4>
+        <div class="form-group">
+            <label for="synonym_api_type">Synonym API Type:</label>
+            <select class="form-control" id="synonym_api_type" name="synonym_api_type">
+                <option value="ollama" selected>Ollama (Local/Cloud)</option>
+                <option value="external">External API</option>
+            </select>
+            <small class="help-text">Choose the API to use for getting synonyms in the preview</small>
+        </div>
+        
+        <div class="form-group" id="synonym_ollama_group">
+            <label for="synonym_model">Synonym Model (Ollama):</label>
+            <select class="form-control" id="synonym_model" name="synonym_model">
+                <option value="llama3.2" selected>llama3.2 (Default)</option>
+            </select>
+            <small class="help-text">Model to use for generating synonyms</small>
+            <div class="loading" id="synonym-model-loading">Loading models...</div>
+        </div>
+        
+        <div class="form-group" id="synonym_endpoint_group">
+            <label for="synonym_endpoint">Synonym API Endpoint:</label>
+            <input type="text" class="form-control" id="synonym_endpoint" name="synonym_endpoint" value="http://localhost:11434/api/generate" placeholder="http://localhost:11434/api/generate">
+            <small class="help-text">API endpoint URL for synonyms (Ollama: /api/generate, External: your API URL)</small>
+        </div>
+        
+        <div class="form-group" id="synonym_api_key_group">
+            <label for="synonym_api_key">Synonym API Key (optional):</label>
+            <input type="password" class="form-control" id="synonym_api_key" name="synonym_api_key" placeholder="Leave empty for local Ollama">
+            <small class="help-text">API key if required (not needed for local Ollama)</small>
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-lg" id="translateBtn">Translate Document</button>
+    </form>
+</div>
+
+<script>
+        // Progress bar simulation
+        function simulateProgress() {
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            let progress = 0;
+            const stages = [
+                { percent: 10, text: 'Uploading document...' },
+                { percent: 25, text: 'Detecting language...' },
+                { percent: 40, text: 'Processing paragraphs...' },
+                { percent: 60, text: 'Translating content...' },
+                { percent: 75, text: 'Processing tables...' },
+                { percent: 90, text: 'Finalizing translation...' },
+                { percent: 95, text: 'Almost done...' }
+            ];
+            let stageIndex = 0;
+            
+            const interval = setInterval(() => {
+                if (stageIndex < stages.length) {
+                    const stage = stages[stageIndex];
+                    progress = stage.percent;
+                    progressBar.style.width = progress + '%';
+                    progressBar.textContent = progress + '%';
+                    progressBar.setAttribute('aria-valuenow', progress);
+                    progressText.textContent = stage.text;
+                    stageIndex++;
+                } else if (progress < 99) {
+                    progress += 0.5;
+                    progressBar.style.width = progress + '%';
+                    progressBar.textContent = Math.round(progress) + '%';
+                    progressBar.setAttribute('aria-valuenow', progress);
+                } else {
+                    clearInterval(interval);
+                }
+            }, 2000); // Update every 2 seconds
+        }
+        
+        // Show loading screen on form submission
+        document.querySelector('form').addEventListener('submit', function(e) {
+        const form = this;
+        const fileInput = document.getElementById('input_file');
+        
+        // Start progress simulation
+        simulateProgress();
+        const targetLang = document.getElementById('target_lang').value;
+        
+        // Validate form
+        if (!fileInput.files || fileInput.files.length === 0) {
+            e.preventDefault();
+            alert('Please select a document to translate.');
+            return;
+        }
+        
+        if (!targetLang) {
+            e.preventDefault();
+            alert('Please select a target language.');
+            return;
+        }
+        
+        // Show loading overlay
+        document.getElementById('loadingOverlay').style.display = 'flex';
+        
+        // Disable submit button
+        document.getElementById('translateBtn').disabled = true;
+        document.getElementById('translateBtn').textContent = 'Translating...';
+        
+        // Monitor for download or page changes
+        let downloadStarted = false;
+        const hideLoading = function() {
+            if (!downloadStarted) {
+                downloadStarted = true;
+                document.getElementById('loadingOverlay').style.display = 'none';
+                document.getElementById('translateBtn').disabled = false;
+                document.getElementById('translateBtn').textContent = 'Translate Document';
+            }
+        };
+        
+        // Listen for beforeunload (download starting)
+        window.addEventListener('beforeunload', hideLoading);
+        
+        // Monitor URL changes
+        const currentPath = window.location.pathname;
+        let checkCount = 0;
+        const checkInterval = setInterval(function() {
+            checkCount++;
+            
+            // If path changed (redirect to download page)
+            if (window.location.pathname !== currentPath) {
+                clearInterval(checkInterval);
+                window.removeEventListener('beforeunload', hideLoading);
+                
+                // Hide loading immediately when redirect happens
+                hideLoading();
+                
+                // Also hide after a short delay to ensure it's gone
+                setTimeout(hideLoading, 100);
+                return;
+            }
+            
+            // Check for errors on current page
+            const errorAlerts = document.querySelectorAll('.alert-danger');
+            if (errorAlerts.length > 0) {
+                clearInterval(checkInterval);
+                window.removeEventListener('beforeunload', hideLoading);
+                hideLoading();
+                return;
+            }
+            
+            // Stop checking after 5 minutes (safety timeout)
+            if (checkCount > 600) {
+                clearInterval(checkInterval);
+                window.removeEventListener('beforeunload', hideLoading);
+                hideLoading();
+            }
+        }, 500); // Check every 500ms
+        
+        // Also hide loading when page becomes hidden (download started)
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                hideLoading();
+            }
+        });
+    });
+    
+    // Show/hide Google API key field based on translation method
+    document.getElementById('translation_method').addEventListener('change', function() {
+        const googleKeyGroup = document.getElementById('google_api_key_group');
+        if (this.value === 'google') {
+            googleKeyGroup.style.display = 'block';
+        } else {
+            googleKeyGroup.style.display = 'none';
+        }
+    });
+    
+    // Load available models on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        // Always hide loading screen on page load (in case of refresh/redirect)
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        if (loadingOverlay) {
+            loadingOverlay.style.display = 'none';
+        }
+        
+        // Reset button state
+        const translateBtn = document.getElementById('translateBtn');
+        if (translateBtn) {
+            translateBtn.disabled = false;
+            translateBtn.textContent = 'Translate Document';
+        }
+        
+        // Hide loading screen if page reloaded (e.g., due to error)
+        const errorAlerts = document.querySelectorAll('.alert-danger');
+        if (errorAlerts.length > 0 && loadingOverlay) {
+            loadingOverlay.style.display = 'none';
+        }
+        
+        // Also check if we're on a download page - hide loading immediately
+        if (window.location.pathname.startsWith('/downloads/')) {
+            if (loadingOverlay) {
+                loadingOverlay.style.display = 'none';
+            }
+        }
+        
+        const modelSelect = document.getElementById('model');
+        const helpText = modelSelect.nextElementSibling;
+        const loadingDiv = document.getElementById('model-loading');
+        
+        fetch('/api/models')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.models && data.models.length > 0) {
+                    // Clear existing options except default
+                    modelSelect.innerHTML = '';
+                    data.models.forEach(model => {
+                        const option = document.createElement('option');
+                        option.value = model;
+                        option.textContent = model;
+                        if (model === 'llama3.2') {
+                            option.selected = true;
+                        }
+                        modelSelect.appendChild(option);
+                    });
+                    helpText.textContent = `Found ${data.models.length} available model(s)`;
+                    
+                    // Also populate synonym model dropdown
+                    const synonymModelSelect = document.getElementById('synonym_model');
+                    const synonymLoadingDiv = document.getElementById('synonym-model-loading');
+                    if (synonymModelSelect) {
+                        synonymModelSelect.innerHTML = '';
+                        data.models.forEach(model => {
+                            const option = document.createElement('option');
+                            option.value = model;
+                            option.textContent = model;
+                            if (model === 'llama3.2') {
+                                option.selected = true;
+                            }
+                            synonymModelSelect.appendChild(option);
+                        });
+                        if (synonymLoadingDiv) {
+                            synonymLoadingDiv.style.display = 'none';
+                        }
+                    }
+                } else {
+                    // Add common models as fallback
+                    const commonModels = [
+                        'llama3.2', 'llama3.1', 'llama3', 'llama2',
+                        'mistral', 'mixtral', 'gemma', 'phi3',
+                        'qwen', 'neural-chat', 'starling-lm', 'codellama',
+                        'deepseek-coder', 'glm4', 'yi'
+                    ];
+                    commonModels.forEach(model => {
+                        const option = document.createElement('option');
+                        option.value = model;
+                        option.textContent = model;
+                        if (model === 'llama3.2') {
+                            option.selected = true;
+                        }
+                        modelSelect.appendChild(option);
+                    });
+                    helpText.textContent = 'Using default models. Make sure Ollama is running to see your installed models.';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading models:', error);
+                helpText.textContent = 'Could not load models. Using default list.';
+            });
+    });
+</script>
+</body>
+</html>
